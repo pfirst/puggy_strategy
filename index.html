@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Print Business Dashboard — ที่คว่ำแก้ว</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #252a3a;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #7b61ff;
+    --warn: #ffcc00;
+    --text: #e8ecf4;
+    --muted: #7a8299;
+    --red: #ff4d6d;
+    --green: #00e5a0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .header h1 span { color: var(--accent); }
+  .header-badge {
+    background: rgba(0,229,160,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.3);
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* LAYOUT */
+  .container { max-width: 1400px; margin: 0 auto; padding: 28px 32px; }
+
+  /* SECTION TITLES */
+  .section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 14px; margin-top: 32px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* GRID */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover::before { opacity: 1; }
+
+  /* KPI CARDS */
+  .kpi { }
+  .kpi-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 28px; font-weight: 600; line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .kpi-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px; margin-top: 6px;
+  }
+  .tag-green { background: rgba(0,229,160,0.15); color: var(--green); }
+  .tag-red { background: rgba(255,77,109,0.15); color: var(--red); }
+  .tag-warn { background: rgba(255,204,0,0.15); color: var(--warn); }
+  .tag-blue { background: rgba(123,97,255,0.15); color: var(--accent3); }
+
+  /* ACCENT BORDERS */
+  .accent-green { border-left: 3px solid var(--accent); }
+  .accent-orange { border-left: 3px solid var(--accent2); }
+  .accent-purple { border-left: 3px solid var(--accent3); }
+  .accent-warn { border-left: 3px solid var(--warn); }
+
+  /* COST BREAKDOWN */
+  .cost-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .cost-row:last-child { border-bottom: none; }
+  .cost-label { display: flex; align-items: center; gap: 8px; }
+  .cost-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .cost-val { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .cost-pct { font-size: 11px; color: var(--muted); margin-left: 6px; }
+
+  /* DONUT CHART */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-svg { flex-shrink: 0; }
+  .donut-legend { flex: 1; }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; margin-bottom: 8px; color: var(--muted);
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* BREAK-EVEN BAR */
+  .breakeven-track {
+    background: var(--surface2);
+    border-radius: 8px; height: 32px;
+    position: relative; overflow: hidden; margin: 10px 0;
+  }
+  .breakeven-fill {
+    height: 100%; border-radius: 8px;
+    display: flex; align-items: center; padding: 0 12px;
+    font-size: 12px; font-weight: 700; font-family: 'IBM Plex Mono', monospace;
+    transition: width 1s ease;
+  }
+  .breakeven-labels {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted); margin-top: 4px;
+  }
+
+  /* SCENARIO TABLE */
+  .scenario-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .scenario-table th {
+    text-align: left; padding: 8px 12px;
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .scenario-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .scenario-table tr:last-child td { border-bottom: none; }
+  .scenario-table tr:hover td { background: var(--surface2); }
+  .highlight-row td { color: var(--accent); font-weight: 700; }
+
+  /* MARKETING CARDS */
+  .mkt-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .mkt-card:hover { transform: translateY(-2px); border-color: var(--accent3); }
+  .mkt-icon { font-size: 28px; margin-bottom: 10px; }
+  .mkt-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .mkt-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .mkt-steps { list-style: none; }
+  .mkt-steps li {
+    font-size: 12px; color: var(--muted);
+    padding: 4px 0; display: flex; align-items: flex-start; gap: 6px;
+  }
+  .mkt-steps li::before { content: '›'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+  .mkt-badge {
+    display: inline-block;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px; margin-top: 10px;
+  }
+  .badge-hot { background: rgba(255,107,53,0.2); color: var(--accent2); }
+  .badge-quick { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .badge-long { background: rgba(123,97,255,0.15); color: var(--accent3); }
+  .badge-safe { background: rgba(255,204,0,0.15); color: var(--warn); }
+
+  /* TIPS */
+  .tip-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px; border-radius: 10px;
+    background: var(--surface2); margin-bottom: 8px;
+  }
+  .tip-icon { font-size: 20px; flex-shrink: 0; }
+  .tip-text { font-size: 13px; line-height: 1.5; }
+  .tip-text strong { color: var(--accent); display: block; margin-bottom: 2px; font-size: 13px; }
+
+  /* SLIDER CONTROL */
+  .control-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  }
+  .control-label { font-size: 12px; color: var(--muted); width: 120px; flex-shrink: 0; }
+  .control-row input[type=range] {
+    flex: 1; accent-color: var(--accent); height: 4px;
+  }
+  .control-val {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    font-weight: 600; width: 70px; text-align: right;
+  }
+
+  /* PROFIT METER */
+  .profit-display {
+    text-align: center; padding: 20px;
+  }
+  .profit-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 40px; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .profit-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* PROGRESS RINGS */
+  .ring-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .ring-info { flex: 1; }
+  .ring-title { font-size: 13px; font-weight: 600; }
+  .ring-value { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); }
+  .mini-bar { height: 6px; background: var(--surface2); border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 4px; }
+
+  /* WATERFALL / volume chart */
+  .bar-chart { padding: 10px 0; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-lbl { width: 80px; font-size: 11px; color: var(--muted); text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 22px; background: var(--surface2); border-radius: 6px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+  .bar-fill span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; color: #fff; }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 32px; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 900px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .grid-2-1, .grid-1-2 { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+    .header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-icon">🖨️</div>
+    <div>
+      <h1>3D Print <span>Business</span> Dashboard</h1>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">ที่คว่ำแก้ว · วิเคราะห์ธุรกิจและกลยุทธ์การตลาด</div>
+    </div>
+  </div>
+  <div class="header-badge">ราคาขาย ฿160 / ชิ้น</div>
+</div>
+
+<div class="container">
+
+  <!-- KPI ROW -->
+  <div class="section-title">📊 ภาพรวมต้นทุน & กำไร</div>
+  <div class="grid-4">
+    <div class="card kpi accent-green">
+      <div class="kpi-label">ต้นทุนต่อชิ้น</div>
+      <div class="kpi-value" style="color:var(--accent)">฿27.50</div>
+      <div class="kpi-sub">เส้น + ค่าไฟ + packaging</div>
+      <span class="kpi-tag tag-green">ต่ำมาก ✓</span>
+    </div>
+    <div class="card kpi accent-orange">
+      <div class="kpi-label">กำไรต่อชิ้น</div>
+      <div class="kpi-value" style="color:var(--accent2)">฿132.50</div>
+      <div class="kpi-sub">หลังหักต้นทุนทั้งหมด</div>
+      <span class="kpi-tag tag-green">Margin 82.8%</span>
+    </div>
+    <div class="card kpi accent-purple">
+      <div class="kpi-label">คืนทุนเครื่องพิมพ์</div>
+      <div class="kpi-value" style="color:var(--accent3)">128 ชิ้น</div>
+      <div class="kpi-sub">≈ 341 ชั่วโมงพิมพ์</div>
+      <span class="kpi-tag tag-blue">~14 วัน (24 hr)</span>
+    </div>
+    <div class="card kpi accent-warn">
+      <div class="kpi-label">กำไร 100 ชิ้น/เดือน</div>
+      <div class="kpi-value" style="color:var(--warn)">฿13,250</div>
+      <div class="kpi-sub">หลังคืนทุนแล้ว</div>
+      <span class="kpi-tag tag-warn">ยังไม่รวมค่าแรง</span>
+    </div>
+  </div>
+
+  <!-- COST BREAKDOWN + DONUT -->
+  <div class="section-title">💰 โครงสร้างต้นทุน</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text)">ต้นทุนต่อชิ้น (ไม่รวมค่าเสื่อมเครื่อง)</div>
+      <div class="cost-row">
+        <div class="cost-label"><div class="cost-dot" style="background:#00e5a0"></div>เส้นพลาสติก (60g × ฿0.2)</div>
+        <div><span class="cost-val">฿12.00</span><span class="cost-pct">43.6%</span></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label"><div class="cost-dot" style="background:#7b61ff"></div>แพคกิ้ง (กล่อง)</div>
+        <div><span class="cost-val">฿7.50</span><span class="cost-pct">27.3%</span></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label"><div class="cost-dot" style="background:#ff6b35"></div>ค่าไฟฟ้า (160 นาที ~0.15u)</div>
+        <div><span class="cost-val">฿4.50</span><span class="cost-pct">16.4%</span></div>
+      </div>
+      <div class="cost-row">
+        <div class="cost-label"><div class="cost-dot" style="background:#ffcc00"></div>ค่าเสื่อมเครื่อง (16,900÷5000)</div>
+        <div><span class="cost-val">฿3.50</span><span class="cost-pct">12.7%</span></div>
+      </div>
+      <div class="cost-row" style="font-weight:700;font-size:15px">
+        <div class="cost-label">รวมต้นทุน</div>
+        <div><span class="cost-val" style="color:var(--accent)">฿27.50</span></div>
+      </div>
+      <div style="margin-top:14px;padding:12px;background:var(--surface2);border-radius:10px;font-size:12px;">
+        💡 <strong>กำไรขั้นต้น:</strong> ฿160 - ฿27.50 = <strong style="color:var(--accent)">฿132.50 (82.8%)</strong><br>
+        <span style="color:var(--muted)">* ยังไม่รวมค่าแรง ค่าซื้อสต็อก และค่า platform</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:16px;">กำไรสุทธิจริงตามปริมาณขาย / เดือน</div>
+      <div class="bar-chart">
+        <div class="bar-row">
+          <div class="bar-lbl">30 ชิ้น</div>
+          <div class="bar-track"><div class="bar-fill" style="width:18%;background:linear-gradient(90deg,#ff4d6d,#ff6b35)"><span>฿2,475</span></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl">50 ชิ้น</div>
+          <div class="bar-track"><div class="bar-fill" style="width:30%;background:linear-gradient(90deg,#ff6b35,#ffcc00)"><span>฿4,375</span></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl">100 ชิ้น</div>
+          <div class="bar-track"><div class="bar-fill" style="width:52%;background:linear-gradient(90deg,#ffcc00,#00e5a0)"><span>฿9,500</span></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl">200 ชิ้น</div>
+          <div class="bar-track"><div class="bar-fill" style="width:76%;background:linear-gradient(90deg,#00e5a0,#7b61ff)"><span>฿20,800</span></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-lbl">300 ชิ้น</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,#7b61ff,#00e5a0)"><span>฿32,100</span></div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">* หักต้นทุน ค่าไฟ กล่อง และค่าเสื่อมเครื่องแล้ว ยังไม่รวมค่าแรงและ platform fee</div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">เวลาพิมพ์ที่ต้องการ (160 นาที/ชิ้น)</div>
+        <div class="mini-bar"><div class="mini-fill" style="width:100%;background:linear-gradient(90deg,var(--accent3),var(--accent))"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;">
+          <span>100 ชิ้น = 267 ชม.</span><span>200 ชิ้น = 533 ชม.</span><span>300 ชิ้น = 800 ชม.</span>
+        </div>
+        <div style="font-size:11px;color:var(--warn);margin-top:6px;">⚠️ 1 เครื่องพิมพ์ = ~22 ชิ้น/วัน (พิมพ์ 24 ชม.) → ~660 ชิ้น/เดือน (สูงสุด)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BREAK EVEN + CALCULATOR -->
+  <div class="section-title">📈 จุดคุ้มทุนและ Scenario</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:14px;">การคืนทุนเครื่องพิมพ์ ฿16,900</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">ต้องขายกี่ชิ้นจึงคืนทุน?</div>
+
+      <div class="breakeven-track">
+        <div class="breakeven-fill" style="width:78%;background:linear-gradient(90deg,var(--accent3),var(--accent));color:#000">
+          128 ชิ้น = ฿16,900
+        </div>
+      </div>
+      <div class="breakeven-labels"><span>0 ชิ้น</span><span>50</span><span>100</span><span>128 ✓</span><span>164+</span></div>
+
+      <div style="margin-top:16px;">
+        <div class="cost-row">
+          <div>ขาย 5 ชิ้น/วัน</div>
+          <div class="cost-val" style="color:var(--accent)">คืนทุน ~26 วัน</div>
+        </div>
+        <div class="cost-row">
+          <div>ขาย 10 ชิ้น/วัน</div>
+          <div class="cost-val" style="color:var(--accent)">คืนทุน ~13 วัน</div>
+        </div>
+        <div class="cost-row">
+          <div>ขาย 3 ชิ้น/วัน</div>
+          <div class="cost-val" style="color:var(--warn)">คืนทุน ~43 วัน</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding:12px;background:linear-gradient(135deg,rgba(0,229,160,0.08),rgba(123,97,255,0.08));border:1px solid rgba(0,229,160,0.2);border-radius:10px;font-size:12px;">
+        🎯 <strong style="color:var(--accent)">เป้าหมายแนะนำ:</strong> ขาย 5-7 ชิ้น/วัน คืนทุนภายใน 1 เดือน<br>
+        แล้วทุกบาทหลังจากนั้น = กำไรล้วน
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:16px;">Scenario วิเคราะห์ราคาขายต่างๆ</div>
+      <table class="scenario-table">
+        <thead>
+          <tr>
+            <th>ราคาขาย</th>
+            <th>กำไร/ชิ้น</th>
+            <th>Margin</th>
+            <th>100ชิ้น/เดือน</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>฿99</td>
+            <td style="color:var(--warn)">฿71.50</td>
+            <td>72.2%</td>
+            <td>฿5,800</td>
+            <td><span class="kpi-tag tag-warn" style="font-size:10px">ถูกเกินไป</span></td>
+          </tr>
+          <tr>
+            <td>฿129</td>
+            <td style="color:var(--warn)">฿101.50</td>
+            <td>78.7%</td>
+            <td>฿8,800</td>
+            <td><span class="kpi-tag tag-warn" style="font-size:10px">พอได้</span></td>
+          </tr>
+          <tr class="highlight-row">
+            <td>฿160 ★</td>
+            <td>฿132.50</td>
+            <td>82.8%</td>
+            <td>฿13,250</td>
+            <td><span class="kpi-tag tag-green" style="font-size:10px">ดีมาก ✓</span></td>
+          </tr>
+          <tr>
+            <td>฿199</td>
+            <td style="color:var(--accent)">฿171.50</td>
+            <td>86.2%</td>
+            <td>฿17,150</td>
+            <td><span class="kpi-tag tag-blue" style="font-size:10px">พรีเมียม</span></td>
+          </tr>
+          <tr>
+            <td>฿249</td>
+            <td style="color:var(--accent)">฿221.50</td>
+            <td>89%</td>
+            <td>฿22,150</td>
+            <td><span class="kpi-tag tag-blue" style="font-size:10px">Bundle Pack</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;">* ต้นทุนคำนวณรวมค่าเสื่อมเครื่องพิมพ์แล้ว</div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE PROFIT CALC -->
+  <div class="section-title">🔢 คำนวณกำไรด้วยตัวเอง</div>
+  <div class="grid-2-1">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:16px;">ปรับค่าตัวแปรเพื่อดูผลกำไร</div>
+
+      <div class="control-row">
+        <div class="control-label">ราคาขาย (฿)</div>
+        <input type="range" id="price" min="99" max="399" value="160" oninput="calcProfit()">
+        <div class="control-val" id="priceVal">฿160</div>
+      </div>
+      <div class="control-row">
+        <div class="control-label">จำนวนขาย/เดือน</div>
+        <input type="range" id="qty" min="10" max="500" value="100" oninput="calcProfit()">
+        <div class="control-val" id="qtyVal">100 ชิ้น</div>
+      </div>
+      <div class="control-row">
+        <div class="control-label">ค่า Platform (%)</div>
+        <input type="range" id="fee" min="0" max="20" value="5" oninput="calcProfit()">
+        <div class="control-val" id="feeVal">5%</div>
+      </div>
+      <div class="control-row">
+        <div class="control-label">ค่าแรง/ชิ้น (฿)</div>
+        <input type="range" id="labor" min="0" max="50" value="10" oninput="calcProfit()">
+        <div class="control-val" id="laborVal">฿10</div>
+      </div>
+
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-top:10px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="color:var(--muted)">รายได้รวม</span><span id="revenue" style="font-family:'IBM Plex Mono',monospace;font-weight:700">฿16,000</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="color:var(--muted)">ต้นทุนทั้งหมด</span><span id="totalcost" style="font-family:'IBM Plex Mono',monospace;color:var(--red)">฿3,630</span>
+        </div>
+        <div style="height:1px;background:var(--border);margin:8px 0"></div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="font-weight:700">กำไรสุทธิ</span><span id="netprofit" style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:700;color:var(--accent)">฿11,370</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">กำไร Margin</div>
+      <div class="profit-num" id="marginPct">71.1%</div>
+      <div class="profit-label">เทียบกับรายได้</div>
+      <div style="margin-top:20px;width:100%;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden">
+        <div id="marginBar" style="height:100%;width:71.1%;background:linear-gradient(90deg,var(--accent3),var(--accent));border-radius:4px;transition:width 0.4s"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">ธุรกิจปกติดี > 20% · ดีมาก > 40%</div>
+      <div style="margin-top:16px;font-size:24px;">🚀</div>
+      <div style="font-size:12px;color:var(--accent);font-weight:700;margin-top:4px;">ธุรกิจนี้ Margin สูงมาก!</div>
+    </div>
+  </div>
+
+  <!-- MARKETING STRATEGIES -->
+  <div class="section-title">📣 กลยุทธ์การตลาดสำหรับตลาดไทย</div>
+  <div class="grid-3">
+
+    <div class="mkt-card">
+      <div class="mkt-icon">🎵</div>
+      <div class="mkt-title">TikTok + Reels</div>
+      <div class="mkt-sub">คลิปสั้น ดูกระบวนการพิมพ์ + ใช้งานจริง</div>
+      <ul class="mkt-steps">
+        <li>ถ่ายวิดีโอ Time-lapse ระหว่างพิมพ์ 3D</li>
+        <li>ใส่ดนตรี Trending + Caption ไทย</li>
+        <li>แสดงวิธีใช้งานในครัวเรือนจริง</li>
+        <li>ทำ Series "ไอเดียใช้งาน" 1 วิดีโอ/วัน</li>
+        <li>ใช้ TikTok Shop ขายในแอปได้เลย</li>
+      </ul>
+      <span class="mkt-badge badge-hot">🔥 VIRAL POTENTIAL</span>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-icon">🛒</div>
+      <div class="mkt-title">Shopee / Lazada</div>
+      <div class="mkt-sub">ตลาดหลักในไทย traffic สูงมาก</div>
+      <ul class="mkt-steps">
+        <li>ตั้งราคา ฿160 แต่ทำ "ราคาเดิม ฿220" ขีดทับ</li>
+        <li>รูปสินค้า clean background + ใช้งานจริง</li>
+        <li>ใส่ keyword: ที่คว่ำแก้ว, แก้ว ที่วาง, ของใช้ครัว</li>
+        <li>เข้า Flash Sale / Voucher Shopee</li>
+        <li>ทำ Bundle 2 ชิ้น ฿290 เพิ่ม AOV</li>
+      </ul>
+      <span class="mkt-badge badge-quick">⚡ QUICK WIN</span>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-icon">📘</div>
+      <div class="mkt-title">Facebook Groups</div>
+      <div class="mkt-sub">กลุ่มบ้าน ครัว DIY ของใช้ คนไทยนิยมมาก</div>
+      <ul class="mkt-steps">
+        <li>โพสต์กลุ่ม "แม่บ้านมือโปร", "ของแต่งบ้าน"</li>
+        <li>ทำโพสต์ Review จาก "ลูกค้าจริง" (ขอรีวิวฟรี)</li>
+        <li>Live สด ทุก 2 วัน แสดงการพิมพ์และขาย</li>
+        <li>สร้าง Page + ยิง Boost โพสต์ ฿50-100/วัน</li>
+      </ul>
+      <span class="mkt-badge badge-safe">🏠 COMMUNITY</span>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-icon">🏪</div>
+      <div class="mkt-title">ตลาดนัด / Pop-up</div>
+      <div class="mkt-sub">สร้าง Brand awareness + ขายตรง margin สูง</div>
+      <ul class="mkt-steps">
+        <li>ออกตลาดนัดวันหยุด (JJ, Chatuchak, ตลาดท้องถิ่น)</li>
+        <li>ตั้งโต๊ะ Demo พิมพ์จริงหน้าร้าน ดึงดูดคนดู</li>
+        <li>ขาย Bundle Set ตลาด: 3 ชิ้น ฿399</li>
+        <li>เก็บ Contact เพื่อส่งข้อเสนอ line @</li>
+      </ul>
+      <span class="mkt-badge badge-safe">📍 OFFLINE</span>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-icon">🤝</div>
+      <div class="mkt-title">B2B / Wholesale</div>
+      <div class="mkt-sub">ขายส่งร้านอาหาร โรงแรม คาเฟ่</div>
+      <ul class="mkt-steps">
+        <li>ติดต่อร้านคาเฟ่ ร้านอาหาร ขาย 50+ ชิ้น/ครั้ง</li>
+        <li>เสนอ Custom Logo แกะสลัก บนชิ้นงาน</li>
+        <li>ราคาส่ง ฿120/ชิ้น ลูกค้า 20+ ชิ้น</li>
+        <li>โรงแรม Resort สั่ง amenity ของที่ระลึก</li>
+        <li>Souvenir shop ใน Nimman / Ari</li>
+      </ul>
+      <span class="mkt-badge badge-long">📦 HIGH VOLUME</span>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-icon">🎁</div>
+      <div class="mkt-title">Custom & Personalized</div>
+      <div class="mkt-sub">ขึ้นราคาได้ 2-3x ด้วย Customization</div>
+      <ul class="mkt-steps">
+        <li>ใส่ชื่อ / โลโก้ ของขวัญวันเกิด / แต่งงาน</li>
+        <li>ราคา Custom ฿220-290/ชิ้น (+฿60-130)</li>
+        <li>ทำ Gift Set กล่องสวย ฿350-450</li>
+        <li>Corporate Gift บริษัทสั่ง 100+ ชิ้น/ครั้ง</li>
+        <li>ประกาศรับ Order ใน Line OA / IG</li>
+      </ul>
+      <span class="mkt-badge badge-hot">💎 PREMIUM</span>
+    </div>
+
+  </div>
+
+  <!-- PROFIT BOOSTER TIPS -->
+  <div class="section-title">💡 แนวทางเพิ่มกำไร</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text)">📦 เพิ่มรายได้ต่อออเดอร์</div>
+
+      <div class="tip-item">
+        <div class="tip-icon">🎯</div>
+        <div class="tip-text">
+          <strong>Bundle Set ลดต้นทุนแพคกิ้ง</strong>
+          ขาย 3 ชิ้น ฿399 (ปกติ ฿480) ลูกค้ารู้สึกคุ้ม แต่เราได้กำไรรวมมากขึ้น 30% เพราะแพคกิ้งใช้กล่องเดียว
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🎨</div>
+        <div class="tip-text">
+          <strong>สีพิเศษ / Gradient Filament</strong>
+          เปลี่ยนเส้นเป็น Rainbow หรือ Silk Chrome ต้นทุน +฿5 ขึ้นราคาได้ ฿199-220 ทันที
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">📐</div>
+        <div class="tip-text">
+          <strong>ทำหลาย Size / หลาย Model</strong>
+          Small (฿120), Medium (฿160), Large (฿200) ดึงลูกค้าหลากกลุ่ม
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🏷️</div>
+        <div class="tip-text">
+          <strong>Branding / Packaging สวย</strong>
+          กล่องสีสวย สติกเกอร์โลโก้ ฿1-2 เพิ่ม แต่ขึ้นราคาได้ ฿20-30 และได้รับรีวิวรูปสวยจากลูกค้า
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text)">📉 ลดต้นทุน + ขยายการผลิต</div>
+
+      <div class="tip-item">
+        <div class="tip-icon">🖨️</div>
+        <div class="tip-text">
+          <strong>เพิ่มเครื่องพิมพ์ที่ 2-3</strong>
+          เครื่องที่ 2 คืนทุนเร็วขึ้น เพราะ infrastructure (ความรู้, เวลาออกแบบ) มีแล้ว ต้นทุนเพิ่มแค่เครื่อง
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🧵</div>
+        <div class="tip-text">
+          <strong>ซื้อเส้นเป็น Spool ใหญ่ขึ้น</strong>
+          1kg ราคาถูกกว่า 500g ถ้า order bulk จาก AliExpress ลดต้นทุนเส้นได้ 20-30%
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">⚙️</div>
+        <div class="tip-text">
+          <strong>Optimize Print Profile</strong>
+          ลอง reduce infill 15-20%, thin wall — บางชิ้นใช้เส้นลดได้ 10-15g โดยไม่กระทบความแข็งแรง
+        </div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🌙</div>
+        <div class="tip-text">
+          <strong>พิมพ์ตอนกลางคืน</strong>
+          ใช้ Smart Plug ตั้งเวลา ค่าไฟ TOU ถูกกว่า + ไม่เสียเวลากลางวัน ผลิตได้เพิ่ม 40-60%
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPETITIVE POSITIONING -->
+  <div class="section-title">🏆 Positioning ในตลาด</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0">
+      <div style="padding:16px;border-right:1px solid var(--border);text-align:center">
+        <div style="font-size:24px;margin-bottom:8px">🏭</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">ของจีน/AliExpress</div>
+        <div style="font-size:20px;font-weight:800;color:var(--red);font-family:'IBM Plex Mono',monospace">฿30-60</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">รอ 2-3 สัปดาห์<br>คุณภาพไม่แน่นอน</div>
+        <div style="margin-top:8px"><span class="kpi-tag tag-red" style="font-size:10px">คู่แข่งราคา</span></div>
+      </div>
+      <div style="padding:16px;border-right:1px solid var(--border);text-align:center;background:linear-gradient(180deg,rgba(0,229,160,0.06),transparent)">
+        <div style="font-size:24px;margin-bottom:8px">⭐</div>
+        <div style="font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">คุณ (3D Print ไทย)</div>
+        <div style="font-size:20px;font-weight:800;color:var(--accent);font-family:'IBM Plex Mono',monospace">฿160</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">ส่งเร็ว 1-2 วัน<br>Customize ได้<br>Made in Thailand</div>
+        <div style="margin-top:8px"><span class="kpi-tag tag-green" style="font-size:10px">✓ Sweet Spot</span></div>
+      </div>
+      <div style="padding:16px;border-right:1px solid var(--border);text-align:center">
+        <div style="font-size:24px;margin-bottom:8px">🎨</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Handcraft / Ceramic</div>
+        <div style="font-size:20px;font-weight:800;color:var(--warn);font-family:'IBM Plex Mono',monospace">฿200-400</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">งานศิลป์<br>ตลาด Niche<br>Volume น้อย</div>
+        <div style="margin-top:8px"><span class="kpi-tag tag-warn" style="font-size:10px">ตลาดต่างกัน</span></div>
+      </div>
+      <div style="padding:16px;text-align:center">
+        <div style="font-size:24px;margin-bottom:8px">🏪</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">ห้างสรรพสินค้า</div>
+        <div style="font-size:20px;font-weight:800;color:var(--accent3);font-family:'IBM Plex Mono',monospace">฿150-300</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Brand ดัง<br>ไม่ Customize<br>ซื้อง่าย</div>
+        <div style="margin-top:8px"><span class="kpi-tag tag-blue" style="font-size:10px">แข่งได้</span></div>
+      </div>
+    </div>
+    <div style="padding:14px 16px;background:var(--surface2);border-top:1px solid var(--border);font-size:12px;color:var(--muted)">
+      💡 <strong style="color:var(--text)">จุดแข็งที่คู่แข่งทำไม่ได้:</strong> ส่งเร็ว ✦ Customize ชื่อ/โลโก้ ✦ สีพิเศษ ✦ Design ใหม่ได้ตลอด ✦ รับ Wholesale สั่งน้อยก็ได้ ✦ Made in Thailand
+    </div>
+  </div>
+
+  <!-- ACTION PLAN -->
+  <div class="section-title">🗓️ แผนลงมือทำ 30 วันแรก</div>
+  <div class="grid-3">
+    <div class="card accent-green">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">สัปดาห์ที่ 1-2</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">🚀 Setup & Launch</div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">✅</div>
+        <div class="tip-text" style="font-size:12px">เปิดร้าน Shopee + TikTok Shop ลง SKU ทันที</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">✅</div>
+        <div class="tip-text" style="font-size:12px">ถ่ายรูปสินค้า 20 มุม + วิดีโอ Time-lapse</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">✅</div>
+        <div class="tip-text" style="font-size:12px">แจกฟรี 5-10 ชิ้น แลกรีวิว + รูปจริง</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">✅</div>
+        <div class="tip-text" style="font-size:12px">โพสต์ TikTok ทุกวัน อย่างน้อย 1 คลิป</div>
+      </div>
+    </div>
+
+    <div class="card accent-orange">
+      <div style="font-size:11px;font-weight:700;color:var(--accent2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">สัปดาห์ที่ 2-3</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">📈 Growth</div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">📦</div>
+        <div class="tip-text" style="font-size:12px">เพิ่ม Bundle Set และ Custom Order</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">🎯</div>
+        <div class="tip-text" style="font-size:12px">ยิง Boost Facebook ฿100/วัน เน้น กรุงเทพ/เชียงใหม่</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">📊</div>
+        <div class="tip-text" style="font-size:12px">ดู Analytic ว่า content ไหน viral ทำซ้ำ</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">💬</div>
+        <div class="tip-text" style="font-size:12px">ติดต่อร้านกาแฟ/คาเฟ่ เสนอ Wholesale</div>
+      </div>
+    </div>
+
+    <div class="card accent-purple">
+      <div style="font-size:11px;font-weight:700;color:var(--accent3);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">สัปดาห์ที่ 4</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">🏆 Scale</div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">🖨️</div>
+        <div class="tip-text" style="font-size:12px">ถ้าออเดอร์เกิน 100/เดือน → พิจารณาเครื่องที่ 2</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">🌟</div>
+        <div class="tip-text" style="font-size:12px">เพิ่ม Product line ใหม่: ที่วางโทรศัพท์, ที่ใส่ดินสอ</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">📋</div>
+        <div class="tip-text" style="font-size:12px">วางแผน Corporate Gift ช่วงปลายปี (พ.ย.-ธ.ค.)</div>
+      </div>
+      <div class="tip-item" style="padding:8px">
+        <div class="tip-icon" style="font-size:16px">💰</div>
+        <div class="tip-text" style="font-size:12px">นำกำไรคืนลงทุน Stock เส้น Bulk เพื่อลดต้นทุน</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Dashboard: ที่คว่ำแก้ว 3D Print Business · ราคาขาย ฿160 · Margin 82.8% · ทำในไทย 🇹🇭
+</div>
+
+<script>
+function calcProfit() {
+  const price = parseInt(document.getElementById('price').value);
+  const qty = parseInt(document.getElementById('qty').value);
+  const fee = parseInt(document.getElementById('fee').value);
+  const labor = parseInt(document.getElementById('labor').value);
+
+  document.getElementById('priceVal').textContent = '฿' + price;
+  document.getElementById('qtyVal').textContent = qty + ' ชิ้น';
+  document.getElementById('feeVal').textContent = fee + '%';
+  document.getElementById('laborVal').textContent = '฿' + labor;
+
+  const baseCost = 27.50; // per unit (filament + electricity + packaging + depreciation)
+  const platformFee = price * (fee / 100);
+  const totalCostPerUnit = baseCost + platformFee + labor;
+  const profitPerUnit = price - totalCostPerUnit;
+
+  const revenue = price * qty;
+  const totalCost = totalCostPerUnit * qty;
+  const netProfit = profitPerUnit * qty;
+  const margin = (netProfit / revenue * 100);
+
+  document.getElementById('revenue').textContent = '฿' + revenue.toLocaleString();
+  document.getElementById('totalcost').textContent = '฿' + Math.round(totalCost).toLocaleString();
+  document.getElementById('netprofit').textContent = '฿' + Math.round(netProfit).toLocaleString();
+  document.getElementById('marginPct').textContent = Math.round(margin) + '%';
+
+  const barW = Math.min(100, Math.max(0, margin));
+  document.getElementById('marginBar').style.width = barW + '%';
+
+  const npEl = document.getElementById('netprofit');
+  npEl.style.color = netProfit >= 0 ? 'var(--accent)' : 'var(--red)';
+}
+
+calcProfit();
+</script>
+</body>
+</html>
